@@ -3479,14 +3479,44 @@ var SAMSAL = {
 function movingDirection(y, m, d){
   var yp = yearPillar(y, m, d); /* 입춘 기준 그해 간지 */
   var s = SAMSAL[yp.branch];
-  return { yearName: pillarName(yp) + "년(" + BRANCHES[yp.branch].animal + "띠 해)",
+  return { sajuYear: yp.sajuYear,
+           yearName: pillarName(yp) + "년(" + BRANCHES[yp.branch].animal + "띠 해)",
            bang: s.bang, dir: s.dir, good: s.good };
+}
+function movingDirectionOfSajuYear(sy){ return movingDirection(sy, 7, 1); }
+function directionLine(md){
+  return md.yearName + "에는 <strong>" + md.dir + "(" + md.bang +
+    ") 피하기</strong> · 반대쪽 " + md.good + "은 무난해요";
+}
+/* 달력 한 달 위에 적는 이사 방향 — 입춘이 든 달은 전후를 나눠 적고,
+   1월처럼 아직 입춘 전인 달은 입춘 뒤 바뀌는 방향도 함께 안내합니다 */
+function monthDirectionHtml(y, m, lastDay){
+  var first = movingDirection(y, m, 1);
+  var last = movingDirection(y, m, lastDay);
+  if (first.sajuYear !== last.sajuYear){
+    return '<p class="cal-good-list">이사 방향: ' + y + "년 2월 3일까지 " + directionLine(first) +
+      "<br>" + y + "년 2월 4일 입춘부터 바뀌어요. " + directionLine(last) + "</p>";
+  }
+  var html = '<p class="cal-good-list">이사 방향: ' + directionLine(first) + "</p>";
+  if (m === 1){
+    var next = movingDirectionOfSajuYear(y);
+    html += '<p class="cal-good-list">아직 입춘 전이라 ' + first.yearName + " 방향을 봐요. " +
+      y + "년 2월 4일 입춘부터 바뀌어요. " + directionLine(next) + "</p>";
+  }
+  return html;
 }
 function movingDirectionHtml(y, m, d){
   var md = movingDirection(y, m, d);
+  var upcoming = "";
+  if (m < 2 || (m === 2 && d < 4)){
+    var next = movingDirectionOfSajuYear(y);
+    upcoming = " 다만 " + y + "년 2월 4일 입춘부터는 " + next.yearName + " 방향으로 바뀌어 <strong>" +
+      next.dir + "(" + next.bang + ")</strong> 피하기, 반대쪽 <strong>" + next.good +
+      "</strong>은 무난한 방향으로 봐요.";
+  }
   return "<p><strong>이사 방향</strong> — " + md.yearName + "에는 <strong>" + md.dir + "(" + md.bang +
     ")</strong>으로 이사하는 것을 옛날부터 피하라고 했어요. 그 반대쪽인 <strong>" + md.good +
-    "</strong>은 무난한 방향으로 봐요. 나머지 방향도 크게 꺼릴 것 없이 보시면 됩니다. " +
+    "</strong>은 무난한 방향으로 봐요. 나머지 방향도 크게 꺼릴 것 없이 보시면 됩니다." + upcoming + " " +
     "방향은 지금 사는 집에서 새집이 어느 쪽인지를 기준으로 보세요. 재미로 참고하시고, 집 고르실 때는 가격과 조건을 먼저 보시는 게 좋아요.</p>";
 }
 function nextGoodDay(y, m, d){
@@ -3546,12 +3576,10 @@ function renderCalendar(){
         ' aria-label="' + m + "월 " + d + "일" + (good ? ", 손 없는 날" : "") + (isToday ? ", 오늘" : "") + '">' +
         d + "<small>" + (good ? "손 없는 날" : lu ? "음 " + lu.m + "/" + lu.d : "") + "</small></button>";
     }
-    var md = movingDirection(y, m, 15);
     html += '<div class="cal-month"><p class="cal-title">' + y + "년 " + m + "월" +
       (k === 0 ? " (이번 달)" : " (다음 달)") + "</p>" +
       '<p class="cal-good-list">손 없는 날: ' + (goodList.length ? goodList.join(" · ") : "없어요") + "</p>" +
-      '<p class="cal-good-list">이사 방향: ' + md.yearName + '에는 <strong>' + md.dir + "(" + md.bang +
-      ") 피하기</strong> · 반대쪽 " + md.good + "은 무난해요</p>" +
+      monthDirectionHtml(y, m, lastDay) +
       '<div class="cal-grid">' + cells + "</div></div>";
   }
   $("calendar-body").innerHTML = html;

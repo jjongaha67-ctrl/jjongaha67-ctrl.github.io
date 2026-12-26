@@ -377,15 +377,15 @@
   .person-input-b .person-tag{background:#3d8571;color:#fff}
   .person-input-a .field>label,.person-input-a .field-label,.person-input-a .leap-row{color:#5e3d73}
   .person-input-b .field>label,.person-input-b .field-label,.person-input-b .leap-row{color:#2c5f50}
-  .person-input-a select,.person-input-a input[type="text"]{background:#fdfaff;border-color:#cdb1d6}
-  .person-input-b select,.person-input-b input[type="text"]{background:#fbfffd;border-color:#a8ccc0}
+  .person-input-a select,.person-input-a input[type="text"]{background-color:#fdfaff;border-color:#cdb1d6}
+  .person-input-b select,.person-input-b input[type="text"]{background-color:#fbfffd;border-color:#a8ccc0}
   .person-input-a .seg-btn{background:#fdfaff;border-color:#cdb1d6;color:#5e3d73}
   .person-input-b .seg-btn{background:#fbfffd;border-color:#a8ccc0;color:#2c5f50}
   .person-input-a .seg-btn[aria-pressed="true"]{background:#8e5ea2;border-color:#8e5ea2;color:#fff}
   .person-input-b .seg-btn[aria-pressed="true"]{background:#3d8571;border-color:#3d8571;color:#fff}
   .person-input-a .leap-row input{accent-color:#8e5ea2}
   .person-input-b .leap-row input{accent-color:#3d8571}
-  @media(max-width:480px){.person-input{padding:16px 14px}}
+  @media(max-width:480px){.person-input{padding:16px 10px}}
   .vs-pair{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:10px 0 2px}
   .vs-person{text-align:center;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px 20px;min-width:138px}
   .vs-person .vp-name{font-weight:900;font-size:20px;color:#2a1e5c}
@@ -398,6 +398,9 @@
   @media(max-width:480px){
     body{font-size:17.5px}
     .card{padding:20px 16px}
+    .date-row{gap:8px}
+    .date-row select{font-size:18px;padding:12px 27px 12px 10px;
+      background-position:right 9px center;background-size:13px auto}
     .tab-btn{font-size:14px}
     .tab-btn small{font-size:11.5px}
     .daeun-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"age ganji" "text text";gap:8px 12px;padding:14px 14px;align-items:start}
@@ -409,6 +412,10 @@
     .brand{font-size:19px;letter-spacing:.05em;gap:6px}
     .lucky-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
     .lucky .l-value{font-size:20px}
+  }
+  @media(max-width:360px){
+    .date-row select{font-size:16.5px;padding:12px 24px 12px 8px;
+      background-position:right 7px center;background-size:12px auto}
   }
 
   /* ---------- 황금 반짝임 장식 ---------- */

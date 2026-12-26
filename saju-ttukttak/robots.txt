@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jjongaha67-ctrl.github.io/saju-ttukttak/sitemap.xml

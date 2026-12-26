@@ -831,7 +831,7 @@
     <section id="tab-calendar" role="tabpanel" aria-labelledby="tabbtn-calendar" hidden>
       <div class="card">
         <h2>손 없는 날 달력</h2>
-        <p class="lede">이사·계약·개업처럼 큰일을 정할 때 옛날부터 봐 오던 <strong>손 없는 날</strong>을 달력에 표시했어요. 손 없는 날은 음력으로 9일·10일·19일·20일·29일·30일이에요. 황금색으로 표시된 날이 손 없는 날이에요.</p>
+        <p class="lede">이사·계약·개업처럼 큰일을 정할 때 옛날부터 봐 오던 <strong>손 없는 날</strong>을 달력에 표시했어요. 손 없는 날은 음력으로 9일·10일·19일·20일·29일·30일이에요. 황금색으로 표시된 날이 손 없는 날이에요. 이사하실 때 피하면 좋다는 방향(삼살방)과 무난한 방향도 함께 적어 뒀어요.</p>
         <div id="calendar-body"></div>
         <div class="cal-detail" id="calendar-detail" aria-live="polite"></div>
       </div>
@@ -3467,6 +3467,28 @@ function addShareBar(id){
 var GOOD_LUNAR_DAYS = [9, 10, 19, 20, 29, 30];
 var WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 function isGoodDay(lunar){ return !!lunar && GOOD_LUNAR_DAYS.indexOf(lunar.d) >= 0; }
+/* 이사 방향 — 그해 연지 삼합으로 정해지는 삼살방(피하면 좋다는 방향)
+   인·오·술년 → 축방(북동쪽), 신·자·진년 → 미방(남서쪽),
+   사·유·축년 → 진방(동남쪽), 해·묘·미년 → 술방(서북쪽) */
+var SAMSAL = {
+  2:{bang:"축방", dir:"북동쪽", good:"남서쪽"}, 6:{bang:"축방", dir:"북동쪽", good:"남서쪽"}, 10:{bang:"축방", dir:"북동쪽", good:"남서쪽"},
+  8:{bang:"미방", dir:"남서쪽", good:"북동쪽"}, 0:{bang:"미방", dir:"남서쪽", good:"북동쪽"}, 4:{bang:"미방", dir:"남서쪽", good:"북동쪽"},
+  5:{bang:"진방", dir:"동남쪽", good:"서북쪽"}, 9:{bang:"진방", dir:"동남쪽", good:"서북쪽"}, 1:{bang:"진방", dir:"동남쪽", good:"서북쪽"},
+  11:{bang:"술방", dir:"서북쪽", good:"동남쪽"}, 3:{bang:"술방", dir:"서북쪽", good:"동남쪽"}, 7:{bang:"술방", dir:"서북쪽", good:"동남쪽"}
+};
+function movingDirection(y, m, d){
+  var yp = yearPillar(y, m, d); /* 입춘 기준 그해 간지 */
+  var s = SAMSAL[yp.branch];
+  return { yearName: pillarName(yp) + "년(" + BRANCHES[yp.branch].animal + "띠 해)",
+           bang: s.bang, dir: s.dir, good: s.good };
+}
+function movingDirectionHtml(y, m, d){
+  var md = movingDirection(y, m, d);
+  return "<p><strong>이사 방향</strong> — " + md.yearName + "에는 <strong>" + md.dir + "(" + md.bang +
+    ")</strong>으로 이사하는 것을 옛날부터 피하라고 했어요. 그 반대쪽인 <strong>" + md.good +
+    "</strong>은 무난한 방향으로 봐요. 나머지 방향도 크게 꺼릴 것 없이 보시면 됩니다. " +
+    "방향은 지금 사는 집에서 새집이 어느 쪽인지를 기준으로 보세요. 재미로 참고하시고, 집 고르실 때는 가격과 조건을 먼저 보시는 게 좋아요.</p>";
+}
 function nextGoodDay(y, m, d){
   var t = Date.UTC(y, m - 1, d);
   for (var i = 1; i <= 40; i++){
@@ -3487,6 +3509,7 @@ function calendarDetailHtml(y, m, d){
     return "<h3>" + head + " — 손 없는 날</h3>" +
       "<p>" + lunarText + "로, 옛날부터 <strong>손 없는 날</strong>이라 하여 이사·계약·개업·혼례처럼 큰일을 정하기 좋은 날로 봐 왔습니다. " +
       "손(損)은 사람에게 해를 끼친다고 여긴 나쁜 기운을 말하는데, 이날은 그 기운이 쉬는 날이라 일이 순하게 풀린다고 전해져요.</p>" +
+      movingDirectionHtml(y, m, d) +
       "<p>이사 날짜나 계약 날짜를 고르실 때 이 날을 먼저 살펴보세요. 다만 날짜보다 서류와 조건을 꼼꼼히 확인하는 일이 더 중요하니, 손 없는 날에 차분히 챙기시면 됩니다.</p>";
   }
   var next = nextGoodDay(y, m, d);
@@ -3495,7 +3518,7 @@ function calendarDetailHtml(y, m, d){
     (next
       ? "<p>가장 가까운 손 없는 날은 <strong>" + next.y + "년 " + next.m + "월 " + next.d + "일</strong>(음력 " +
         next.lunar.m + "월 " + next.lunar.d + "일)이에요. 이사·계약처럼 날짜를 고를 수 있는 큰일은 그날로 잡아 보세요.</p>"
-      : "");
+      : "") + movingDirectionHtml(y, m, d);
 }
 function renderCalendar(){
   var now = new Date();
@@ -3523,9 +3546,12 @@ function renderCalendar(){
         ' aria-label="' + m + "월 " + d + "일" + (good ? ", 손 없는 날" : "") + (isToday ? ", 오늘" : "") + '">' +
         d + "<small>" + (good ? "손 없는 날" : lu ? "음 " + lu.m + "/" + lu.d : "") + "</small></button>";
     }
+    var md = movingDirection(y, m, 15);
     html += '<div class="cal-month"><p class="cal-title">' + y + "년 " + m + "월" +
       (k === 0 ? " (이번 달)" : " (다음 달)") + "</p>" +
       '<p class="cal-good-list">손 없는 날: ' + (goodList.length ? goodList.join(" · ") : "없어요") + "</p>" +
+      '<p class="cal-good-list">이사 방향: ' + md.yearName + '에는 <strong>' + md.dir + "(" + md.bang +
+      ") 피하기</strong> · 반대쪽 " + md.good + "은 무난해요</p>" +
       '<div class="cal-grid">' + cells + "</div></div>";
   }
   $("calendar-body").innerHTML = html;

@@ -580,6 +580,27 @@
   .cal-detail h3{margin-top:0}
   .cal-detail p{margin:0 0 12px}
   .cal-detail p:last-child{margin-bottom:0}
+  /* 띠별 이사 방향 */
+  .cal-tti-result{margin:18px 0 4px;padding:20px 22px;border-radius:16px;border:2px solid #b79ce8;
+    background:linear-gradient(180deg,#f6f0ff,#efe6ff);line-height:1.9}
+  .cal-tti-result h3{margin-top:0}
+  .cal-tti-result p{margin:0 0 12px}
+  .cal-tti-result p:last-child{margin-bottom:0}
+  .cal-tti-head{display:flex;align-items:center;gap:14px;margin:0 0 8px}
+  .cal-tti-head .animal-svg{flex:0 0 auto}
+  .cal-dir-line{display:block;padding:10px 14px;margin:8px 0;border-radius:12px;background:rgba(255,255,255,.72);
+    border:1.5px solid #d9c8ff;font-weight:700}
+  @media(max-width:480px){.cal-tti-result{padding:16px 14px}.cal-dir-line{padding:9px 11px}}
+  /* 달력 띠 버튼은 연도가 중간에서 끊기지 않게 그림을 조금 줄입니다 */
+  #calendar-grid .animal-btn{gap:8px;padding:10px 8px}
+  #calendar-grid .a-emoji svg{width:46px}
+  #calendar-grid .a-years{font-size:11.5px;letter-spacing:-.3px;word-break:keep-all}
+  @media(max-width:360px){
+    #calendar-grid .animal-btn{flex-direction:column;align-items:center;text-align:center;gap:2px;padding:9px 6px}
+    #calendar-grid .a-emoji svg{width:42px}
+    #calendar-grid .a-name{font-size:16px}
+    #calendar-grid .a-years{font-size:11px}
+  }
 
   /* ---------- 저장 안내 ---------- */
   .storage-note{margin:18px 0 0;padding:16px 18px;border:1.5px dashed var(--gold-deep);border-radius:14px;
@@ -832,6 +853,11 @@
       <div class="card">
         <h2>손 없는 날 달력</h2>
         <p class="lede">이사·계약·개업처럼 큰일을 정할 때 옛날부터 봐 오던 <strong>손 없는 날</strong>을 달력에 표시했어요. 손 없는 날은 음력으로 9일·10일·19일·20일·29일·30일이에요. 황금색으로 표시된 날이 손 없는 날이에요. 이사하실 때 피하면 좋다는 방향(삼살방)과 무난한 방향도 함께 적어 뒀어요.</p>
+        <div class="field">
+          <span class="field-label">내 띠를 골라 보세요 <span class="hint">(띠에 맞는 이사 방향도 보여 드려요)</span></span>
+          <div class="animal-grid" id="calendar-grid" role="group" aria-label="이사 방향을 볼 띠 선택"></div>
+        </div>
+        <div class="cal-tti-result" id="calendar-tti-result" aria-live="polite" hidden></div>
         <div id="calendar-body"></div>
         <div class="cal-detail" id="calendar-detail" aria-live="polite"></div>
       </div>
@@ -3466,6 +3492,8 @@ function addShareBar(id){
    ================================================================ */
 var GOOD_LUNAR_DAYS = [9, 10, 19, 20, 29, 30];
 var WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+var calendarAnimal = -1; /* 달력에서 고른 내 띠 */
+var calendarSelected = null; /* 달력에서 눌러 본 날짜 */
 function isGoodDay(lunar){ return !!lunar && GOOD_LUNAR_DAYS.indexOf(lunar.d) >= 0; }
 /* 이사 방향 — 그해 연지 삼합으로 정해지는 삼살방(피하면 좋다는 방향)
    인·오·술년 → 축방(북동쪽), 신·자·진년 → 미방(남서쪽),
@@ -3487,6 +3515,85 @@ function movingDirectionOfSajuYear(sy){ return movingDirection(sy, 7, 1); }
 function directionLine(md){
   return md.yearName + "에는 <strong>" + md.dir + "(" + md.bang +
     ") 피하기</strong> · 반대쪽 " + md.good + "은 무난해요";
+}
+/* 띠별 이사 방향 — 그해 연지 삼합으로 정해지는 삼살방에,
+   내 띠와 충(부딪힘)이 되는 방위를 조심할 쪽으로 더하고,
+   내 띠와 합(육합·삼합)이 되는 방위를 무난한 쪽으로 봅니다.
+   옛 풍습을 쉽게 풀어 본 참고 안내이며, 방향을 단정하는 것은 아닙니다. */
+var BRANCH_DIRECTION = ["북쪽","북동쪽","북동쪽","동쪽","동남쪽","동남쪽",
+                        "남쪽","남서쪽","남서쪽","서쪽","서북쪽","서북쪽"];
+function personalMovingDirection(personBranch, sajuYear){
+  var yp = yearPillar(sajuYear, 7, 1);
+  var md = movingDirectionOfSajuYear(sajuYear);
+  var chungBranch = mod(personBranch + 6, 12);
+  var chungDir = BRANCH_DIRECTION[chungBranch];
+  var caution = [{ dir: md.dir, label: md.dir + "(" + md.bang + ", 그해 삼살방)" }];
+  var overlap = chungDir === md.dir;
+  if (!overlap)
+    caution.push({ dir: chungDir,
+      label: chungDir + "(내 띠와 충이 되는 " + BRANCHES[chungBranch].animal + "띠 방위)" });
+  var cautionDirs = caution.map(function(c){ return c.dir; });
+  var good = [], seen = {};
+  function addGood(dir, reason){
+    if (cautionDirs.indexOf(dir) >= 0 || seen[dir]) return;
+    seen[dir] = true;
+    good.push({ dir: dir, label: dir + "(" + reason + ")" });
+  }
+  var yukhapBranch = YUKHAP[personBranch];
+  addGood(BRANCH_DIRECTION[yukhapBranch],
+    "내 띠와 합이 되는 " + BRANCHES[yukhapBranch].animal + "띠 방위");
+  for (var i = 0; i < SAMHAP_GROUPS.length; i++){
+    var g = SAMHAP_GROUPS[i];
+    if (g.indexOf(personBranch) < 0) continue;
+    g.forEach(function(b){
+      if (b !== personBranch)
+        addGood(BRANCH_DIRECTION[b], "내 띠와 같은 무리인 " + BRANCHES[b].animal + "띠 방위");
+    });
+  }
+  addGood(md.good, "삼살방 반대쪽");
+  var rel = branchRelation(personBranch, yp.branch);
+  var yearAnimal = BRANCHES[yp.branch].animal;
+  var relNote = {
+    same: "올해는 바로 내 띠의 해라, 새 출발 기운이 강한 때로 봐요.",
+    chung: "올해 띠(" + yearAnimal + "띠)와 내 띠가 충이라 변화가 큰 해로 보아, 방향보다 날짜와 조건을 더 꼼꼼히 챙기시면 좋아요.",
+    yukhap: "올해 띠(" + yearAnimal + "띠)와 내 띠가 합이 되는 해라, 집안일이 순하게 풀린다고 봐요.",
+    samhap: "올해 띠(" + yearAnimal + "띠)와 내 띠가 같은 무리(삼합)인 해라, 삼살방은 특히 참고해 보세요.",
+    none: "올해 띠(" + yearAnimal + "띠)와 내 띠는 특별히 합도 충도 아닌 무난한 관계예요."
+  }[rel];
+  return { yearName: md.yearName, caution: caution, good: good.slice(0, 2),
+           overlap: overlap, relNote: relNote };
+}
+function personalDirectionLine(personBranch, sajuYear, label){
+  var pd = personalMovingDirection(personBranch, sajuYear);
+  return '<span class="cal-dir-line"><strong>' + label + " · " + pd.yearName + "</strong><br />" +
+    "조심할 방향: <strong>" +
+    pd.caution.map(function(c){ return c.label; }).join(" · ") + "</strong>" +
+    (pd.overlap ? " — 내 띠의 충 방위와 겹쳐요" : "") + "<br />" +
+    "무난한 방향: <strong>" +
+    pd.good.map(function(c){ return c.label; }).join(" · ") + "</strong><br />" +
+    pd.relNote + "</span>";
+}
+function renderCalendarTti(personBranch){
+  var now = new Date();
+  var y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
+  var curSajuYear = sajuYearOf(y, m, d);
+  var nextIpchunYear = (m < 2 || (m === 2 && d < 4)) ? y : y + 1;
+  var animal = BRANCHES[personBranch].animal;
+  var box = $("calendar-tti-result");
+  box.innerHTML =
+    '<div class="cal-tti-head">' + animalSvg(personBranch, 64) +
+    "<h3>" + animal + "띠 분 이사 방향</h3></div>" +
+    "<p>그해 삼살방과 내 띠의 충·합 방위를 함께 본 참고예요. " +
+    "이사 방향은 해마다 입춘(2월 4일)에 바뀌니, 이사하실 시기에 맞는 줄을 보세요. " +
+    "방향은 지금 사는 집에서 새집이 어느 쪽인지를 기준으로 봅니다.</p>" +
+    personalDirectionLine(personBranch, curSajuYear,
+      "지금부터 " + nextIpchunYear + "년 2월 3일까지") +
+    personalDirectionLine(personBranch, nextIpchunYear,
+      nextIpchunYear + "년 2월 4일 입춘부터") +
+    "<p>옛 풍습을 쉽게 풀어 본 것이라 단정할 수는 없어요. 재미로 참고하시고, " +
+    "집 고르실 때는 가격과 조건, 서류를 먼저 보시는 게 좋아요.</p>";
+  box.hidden = false;
+  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 /* 달력 한 달 위에 적는 이사 방향 — 입춘이 든 달은 전후를 나눠 적고,
    1월처럼 아직 입춘 전인 달은 입춘 뒤 바뀌는 방향도 함께 안내합니다 */
@@ -3514,10 +3621,19 @@ function movingDirectionHtml(y, m, d){
       next.dir + "(" + next.bang + ")</strong> 피하기, 반대쪽 <strong>" + next.good +
       "</strong>은 무난한 방향으로 봐요.";
   }
+  var personal = "";
+  if (calendarAnimal >= 0){
+    var pd = personalMovingDirection(calendarAnimal, md.sajuYear);
+    personal = "<p><strong>" + BRANCHES[calendarAnimal].animal + "띠 분은</strong> 조심할 방향이 <strong>" +
+      pd.caution.map(function(c){ return c.label; }).join(" · ") + "</strong>, 무난한 방향은 <strong>" +
+      pd.good.map(function(c){ return c.label; }).join(" · ") +
+      "</strong>으로 봐요. 위에서 고른 띠 기준의 참고 안내예요.</p>";
+  }
   return "<p><strong>이사 방향</strong> — " + md.yearName + "에는 <strong>" + md.dir + "(" + md.bang +
     ")</strong>으로 이사하는 것을 옛날부터 피하라고 했어요. 그 반대쪽인 <strong>" + md.good +
     "</strong>은 무난한 방향으로 봐요. 나머지 방향도 크게 꺼릴 것 없이 보시면 됩니다." + upcoming + " " +
-    "방향은 지금 사는 집에서 새집이 어느 쪽인지를 기준으로 보세요. 재미로 참고하시고, 집 고르실 때는 가격과 조건을 먼저 보시는 게 좋아요.</p>";
+    "방향은 지금 사는 집에서 새집이 어느 쪽인지를 기준으로 보세요. 재미로 참고하시고, 집 고르실 때는 가격과 조건을 먼저 보시는 게 좋아요.</p>" +
+    personal;
 }
 function nextGoodDay(y, m, d){
   var t = Date.UTC(y, m - 1, d);
@@ -3583,21 +3699,33 @@ function renderCalendar(){
       '<div class="cal-grid">' + cells + "</div></div>";
   }
   $("calendar-body").innerHTML = html;
+  calendarSelected = { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
   $("calendar-detail").innerHTML =
-    calendarDetailHtml(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    calendarDetailHtml(calendarSelected.y, calendarSelected.m, calendarSelected.d);
   document.querySelectorAll(".cal-day[data-cal-d]").forEach(function(btn){
     btn.addEventListener("click", function(){
       document.querySelectorAll(".cal-day.selected").forEach(function(b){ b.classList.remove("selected"); });
       btn.classList.add("selected");
+      calendarSelected = {
+        y: parseInt(btn.getAttribute("data-cal-y"), 10),
+        m: parseInt(btn.getAttribute("data-cal-m"), 10),
+        d: parseInt(btn.getAttribute("data-cal-d"), 10)
+      };
       $("calendar-detail").innerHTML = calendarDetailHtml(
-        parseInt(btn.getAttribute("data-cal-y"), 10),
-        parseInt(btn.getAttribute("data-cal-m"), 10),
-        parseInt(btn.getAttribute("data-cal-d"), 10));
+        calendarSelected.y, calendarSelected.m, calendarSelected.d);
       $("calendar-detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
   });
 }
 renderCalendar();
+/* 달력 띠 그림 — 띠별 운세와 같은 동물 캐릭터를 재사용합니다 */
+buildAnimalGrid("calendar-grid", function(branchIdx){
+  calendarAnimal = branchIdx;
+  renderCalendarTti(branchIdx);
+  if (calendarSelected)
+    $("calendar-detail").innerHTML = calendarDetailHtml(
+      calendarSelected.y, calendarSelected.m, calendarSelected.d);
+});
 
 
 /* ================================================================

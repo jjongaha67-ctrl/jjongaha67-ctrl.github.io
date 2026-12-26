@@ -849,7 +849,7 @@
         <p class="lede">한글 이름만 넣으면 돼요. 이름 소리의 첫소리가 목·화·토·금·수 어느 기운인지 살펴서, 이름에 담긴 성격과 재물·인연·건강의 흐름을 자세히 풀어드립니다.</p>
         <div class="field">
           <label for="name-input">이름 <span class="hint">(성까지 함께 넣어 주세요 · 띄어쓰기 해도 돼요)</span></label>
-          <input type="text" id="name-input" maxlength="12" placeholder="예: 박종순 또는 박 종순" autocomplete="off" />
+          <input type="text" id="name-input" maxlength="12" placeholder="예: 예쁜이" autocomplete="off" />
         </div>
         <div class="btn-row">
           <button type="button" class="btn btn-primary" id="name-submit">이름 풀이 보기</button>
@@ -3325,7 +3325,7 @@ $("gh-submit").addEventListener("click", function(){
 $("name-submit").addEventListener("click", function(){
   var name = normalizeNameInput($("name-input").value);
   if (!/^[가-힣]{2,6}$/.test(name)){
-    showError("name-error", "한글 이름으로 성까지 함께 넣어 주세요. 예: 박종순");
+    showError("name-error", "한글 이름으로 성까지 함께 넣어 주세요. 예: 예쁜이");
     return;
   }
   hideError("name-error");
